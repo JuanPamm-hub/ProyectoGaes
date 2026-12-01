@@ -1,6 +1,6 @@
 from django.contrib.auth.hashers import check_password, identify_hasher, make_password
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MinLengthValidator
 from django.db import models
 from django.db.models import F, Q
 
@@ -16,12 +16,12 @@ def _hashear_si_no_es_hash(valor):
 
 
 class Administrador(models.Model):
-    nombre = models.CharField(max_length=100)
-    apellido = models.CharField(max_length=100)
-    documento = models.CharField(max_length=20, unique=True)
+    nombre = models.CharField(max_length=15, validators=[MinLengthValidator(3)])
+    apellido = models.CharField(max_length=15, validators=[MinLengthValidator(3)])
+    documento = models.CharField(max_length=20, validators=[MinLengthValidator(6)], unique=True)
     telefono = models.CharField(max_length=20, blank=True)
-    correo = models.EmailField(max_length=120, unique=True)
-    contrasena = models.CharField(max_length=255)
+    correo = models.EmailField(max_length=50, validators=[MinLengthValidator(10)], unique=True)
+    contrasena = models.CharField(max_length=128, validators=[MinLengthValidator(8)])
     activo = models.BooleanField(default=True)
 
     class Meta:
@@ -45,8 +45,8 @@ class Administrador(models.Model):
 
 
 class Parqueadero(models.Model):
-    nombre = models.CharField(max_length=100)
-    direccion = models.CharField(max_length=150)
+    nombre = models.CharField(max_length=80,validators=[MinLengthValidator(3)])
+    direccion = models.CharField(max_length=80,validators=[MinLengthValidator(10)])
     telefono = models.CharField(max_length=20, blank=True)
     capacidad_total = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     latitud = models.DecimalField(max_digits=20, decimal_places=16, null=True, blank=True)
@@ -79,12 +79,12 @@ class Parqueadero(models.Model):
 
 
 class Cliente(models.Model):
-    nombre = models.CharField(max_length=100)
-    apellido = models.CharField(max_length=100)
-    documento = models.CharField(max_length=20, unique=True)
+    nombre = models.CharField(max_length=20, validators=[MinLengthValidator(3)])
+    apellido = models.CharField(max_length=20, validators=[MinLengthValidator(3)])
+    documento = models.CharField(max_length=20,validators=[MinLengthValidator(6)], unique=True)
     telefono = models.CharField(max_length=20, blank=True)
-    correo = models.EmailField(max_length=120, unique=True)
-    contrasena = models.CharField(max_length=255)
+    correo = models.EmailField(max_length=50,validators=[MinLengthValidator(10)],unique=True)
+    contrasena = models.CharField(max_length=128,validators=[MinLengthValidator(8)])
     activo = models.BooleanField(default=True)
 
     def set_contrasena(self, raw_password):
@@ -104,11 +104,11 @@ class Vehiculo(models.Model):
         BICICLETA = "BICICLETA", "Bicicleta"
         OTRO = "OTRO", "Otro"
 
-    placa = models.CharField(max_length=10, unique=True)
+    placa = models.CharField(max_length=10,validators=[MinLengthValidator(4)], unique=True)
     tipo = models.CharField(max_length=30, choices=Tipo.choices)
     marca = models.CharField(max_length=50, blank=True)
-    modelo = models.CharField(max_length=50, blank=True)
-    color = models.CharField(max_length=30, blank=True)
+    modelo = models.CharField(max_length=4, validators=[MinLengthValidator(4)], blank=True)
+    color = models.CharField(max_length=30,validators=[MinLengthValidator(2)], blank=True)
     # Cliente 1 : N Vehiculo (REGISTRA)
     cliente = models.ForeignKey(
         Cliente, on_delete=models.PROTECT, related_name="vehiculos"
@@ -202,13 +202,13 @@ class Empleado(models.Model):
         OPERADOR = "OPERADOR", "Operador de parqueo"
         CAJERO = "CAJERO", "Caja y reservas"
 
-    nombre = models.CharField(max_length=100)
-    apellido = models.CharField(max_length=100)
-    documento = models.CharField(max_length=20, unique=True)
+    nombre = models.CharField(max_length=20, validators=[MinLengthValidator(3)])
+    apellido = models.CharField(max_length=20, validators=[MinLengthValidator(3)])
+    documento = models.CharField(max_length=20, validators=[MinLengthValidator(6)], unique=True)
     cargo = models.CharField(max_length=50)
     telefono = models.CharField(max_length=20, blank=True)
-    correo = models.EmailField(max_length=120, unique=True, null=True, blank=True)
-    contrasena = models.CharField(max_length=255, blank=True)
+    correo = models.EmailField(max_length=50, validators=[MinLengthValidator(10)], unique=True, null=True, blank=True)
+    contrasena = models.CharField(max_length=128, validators=[MinLengthValidator(8)], blank=True)
     nivel_acceso = models.CharField(
         max_length=20,
         choices=NivelAcceso.choices,
@@ -289,6 +289,13 @@ class Pago(models.Model):
         TRANSFERENCIA = "TRANSFERENCIA", "Transferencia"
 
     fecha_pago = models.DateTimeField(auto_now_add=True)
+    # Solo los pagos que se envían a Rapyd necesitan esta referencia.
+    referencia_rapyd = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+    )
     monto = models.DecimalField(
         max_digits=10, decimal_places=2, validators=[MinValueValidator(0)]
     )
@@ -326,4 +333,4 @@ class Factura(models.Model):
     )
 
     def __str__(self):
-        return self.numero_factura
+        return self.numero_factura2

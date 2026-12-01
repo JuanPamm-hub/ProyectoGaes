@@ -2,6 +2,21 @@ from datetime import timedelta
 from decimal import Decimal
 import json
 import math
+import hmac
+import os
+from decimal import InvalidOperation
+from django.views.decorators.csrf import csrf_exempt
+from .rapyd import firmar
+
+
+import uuid
+import requests
+
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+from .rapyd import crear_checkout
+
+
 
 from django.contrib import messages
 from django.db import transaction
@@ -18,6 +33,7 @@ from .models import (
     Espacio,
     Parqueadero,
     Reserva,
+    Pago,
     Tarifa,
     Vehiculo,
 )
@@ -235,6 +251,11 @@ def buscar_parqueadero(request):
     if request.method == "POST":
         parqueadero_id = request.POST.get("parqueadero_id")
         vehiculo_id = request.POST.get("vehiculo_id")
+        # Leer y validar el método elegido en el formulario de reserva.
+        metodo = request.POST.get("metodo_pago", Pago.Metodo.EFECTIVO)
+        if metodo not in Pago.Metodo.values:
+            messages.error(request, "Selecciona un método de pago válido.")
+            return redirect("buscar_parqueadero")
         tramo_estadia = request.POST.get("tramo_estadia", "hora_1")
         otra_hora = request.POST.get("otra_hora_llegada") == "on"
         hora_llegada_str = request.POST.get("hora_llegada_aprox", "").strip()
@@ -324,7 +345,18 @@ def buscar_parqueadero(request):
                 parqueadero=parqueadero,
                 tarifa=tarifa,
             )
-
+            # Guardamos el monto calculado por Django para esta reserva.
+            # Efectivo conserva el flujo de caja que ya tiene tu aplicación.
+            if metodo in (Pago.Metodo.TARJETA, Pago.Metodo.TRANSFERENCIA):
+                pago = Pago.objects.create(
+                    reserva=reserva,
+                    monto=monto_estimado,
+                    metodo_pago=metodo,
+                    estado=Pago.Estado.PENDIENTE,
+                    referencia_rapyd=uuid.uuid4(),
+                )
+        if metodo in (Pago.Metodo.TARJETA, Pago.Metodo.TRANSFERENCIA):
+            return _abrir_checkout_rapyd(request, pago)
         messages.success(
             request,
             f"Reserva #{reserva.id} confirmada para {vehiculo.placa} en {parqueadero.nombre} (Estimado: ${monto_estimado:,.0f}).",
@@ -952,16 +984,31 @@ def accion_reserva_staff(request, reserva_id):
                     espacio_ocupado.estado = Espacio.Estado.DISPONIBLE
                     espacio_ocupado.save(update_fields=["estado"])
 
-                metodo = request.POST.get("metodo_pago", Pago.Metodo.EFECTIVO)
-                Pago.objects.update_or_create(
+                # Los cobros enviados a Rapyd conservan el estado del proveedor.
+                es_pago_rapyd = Pago.objects.filter(
                     reserva=reserva,
-                    defaults={
-                        "monto": calculo["monto_total"],
-                        "metodo_pago": metodo,
-                        "estado": Pago.Estado.PAGADO,
-                    },
-                )
-                messages.success(
+                    referencia_rapyd__isnull=False,
+                ).exists()
+
+                if es_pago_rapyd:
+                    messages.success(
+                        request,
+                        f"Reserva #{reserva.id} finalizada. "
+                        "El estado del pago se consulta en Mis reservas.",
+                    )
+                else:
+                    # Conservamos el cobro en caja para las demás reservas.
+                    metodo = request.POST.get("metodo_pago", Pago.Metodo.EFECTIVO)
+                    Pago.objects.update_or_create(
+                        reserva=reserva,
+                        defaults={
+                            "monto": calculo["monto_total"],
+                            "metodo_pago": metodo,
+                            "estado": Pago.Estado.PAGADO,
+                        },
+                    )
+                    messages.success(request, "Reserva finalizada y pago registrado.")                
+                    messages.success(
                     request,
                     f"Reserva #{reserva.id} finalizada. Espacio liberado y pago registrado (${calculo['monto_total']:,.0f}).",
                 )
@@ -1224,3 +1271,81 @@ def eliminar_tarifa_staff(request, tarifa_id):
         return redirect(f"/personal/panel/?parqueadero={parqueadero_id}")
 
     return redirect("panel_admin")
+
+
+def _abrir_checkout_rapyd(request, pago):
+    # El regreso del navegador únicamente abre el historial del cliente.
+    url_regreso = request.build_absolute_uri(reverse("mis_reservas"))
+
+    try:
+        enlace = crear_checkout(pago, url_regreso)
+    except (requests.RequestException, KeyError, ValueError) as error:
+        # Si falta una variable o falla la conexión, puede no haber respuesta HTTP.
+        print("Error al abrir Rapyd:", type(error).__name__, str(error))
+        messages.error(
+            request,
+            "Tu reserva está guardada. No se pudo abrir Rapyd. "
+            "Puedes reintentar el pago desde Mis reservas.",
+        )
+        return redirect("mis_reservas")
+
+    return redirect(enlace)
+
+
+@require_POST
+def reintentar_pago_rapyd(request, reserva_id):
+    cliente_id = request.session.get("cliente_id")
+    if not cliente_id:
+        return redirect("iniciar_sesion")
+
+    # Cada cliente solo puede abrir pagos pendientes de sus propias reservas.
+    pago = get_object_or_404(
+        Pago,
+        reserva_id=reserva_id,
+        reserva__cliente_id=cliente_id,
+        reserva__estado=Reserva.Estado.ACTIVA,
+        estado=Pago.Estado.PENDIENTE,
+        referencia_rapyd__isnull=False,
+    )
+    return _abrir_checkout_rapyd(request, pago)
+
+
+@csrf_exempt  # Rapyd autentica esta petición con su firma, no con una sesión Django.
+@require_POST
+def notificacion_rapyd(request):
+    url = os.environ["RAPYD_WEBHOOK_URL"]
+    access_key = os.environ["RAPYD_ACCESS_KEY"]
+    secret_key = os.environ["RAPYD_SECRET_KEY"]
+
+    salt = request.headers.get("salt", "")
+    timestamp = request.headers.get("timestamp", "")
+    firma_recibida = request.headers.get("signature", "")
+    cuerpo = request.body.decode("utf-8")
+
+    # La firma del webhook usa la URL pública exacta y el cuerpo recibido.
+    esperado = firmar(f"{url}{salt}{timestamp}{access_key}{secret_key}{cuerpo}", secret_key)
+    if not hmac.compare_digest(esperado, firma_recibida):
+        return HttpResponse(status=403)
+
+    try:
+        evento = json.loads(cuerpo)
+        if evento.get("type") != "PAYMENT_COMPLETED":
+            return HttpResponse(status=200)
+
+        datos = evento["data"]
+        referencia = uuid.UUID(datos["merchant_reference_id"])
+        monto = Decimal(str(datos["amount"]))
+    except (KeyError, ValueError, TypeError, AttributeError, InvalidOperation):
+        return HttpResponse(status=400)
+
+    # Solo confirmamos pagos completos en COP por el valor de nuestra reserva.
+    moneda = datos.get("currency_code") or datos.get("currency")
+    if datos.get("paid") is True and datos.get("status") == "CLO" and moneda == "COP":
+        Pago.objects.filter(
+            referencia_rapyd=referencia,
+            monto=monto,
+            estado=Pago.Estado.PENDIENTE,
+        ).update(estado=Pago.Estado.PAGADO)
+
+    # Si Rapyd repite la notificación, el pago ya confirmado conserva su estado.
+    return HttpResponse(status=200)

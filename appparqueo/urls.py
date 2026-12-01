@@ -34,4 +34,6 @@ urlpatterns = [
     path("personal/tarifa/crear/", views.crear_tarifa_staff, name="crear_tarifa_staff"),
     path("personal/tarifa/<int:tarifa_id>/editar/", views.editar_tarifa_staff, name="editar_tarifa_staff"),
     path("personal/tarifa/<int:tarifa_id>/eliminar/", views.eliminar_tarifa_staff, name="eliminar_tarifa_staff"),
+    path("mis-reservas/<int:reserva_id>/pagar/",views.reintentar_pago_rapyd,name="reintentar_pago_rapyd",),
+    path("pagos/rapyd/notificacion/",views.notificacion_rapyd,  name="notificacion_rapyd",),
 ]

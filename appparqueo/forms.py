@@ -1,10 +1,17 @@
 from django import forms
 from .models import Cliente
 
+from django.core.validators import RegexValidator
+
+# Acepta letras, incluidas las vocales con tilde, la ü y la ñ.
+solo_letras = RegexValidator(
+    regex=r"\A[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+\Z",
+    message="Usa solo letras, sin números, espacios ni símbolos.",
+)
 
 class LoginClienteForm(forms.Form):
     correo = forms.CharField(
-        max_length=120,
+        max_length=50,
         label="Correo electrónico",
         widget=forms.TextInput(
             attrs={
@@ -30,25 +37,29 @@ class LoginClienteForm(forms.Form):
 class RegistroClienteForm(forms.Form):
     nombre = forms.CharField(
         label="Nombre",
-        max_length=100,
-        widget=forms.TextInput(
-            attrs={
-                "id": "nombre",
-                "placeholder": "Tu nombre",
-                "required": True,
-            }
-        ),
+        min_length=3,
+        max_length=20,
+        validators=[solo_letras],  # Django valida el dato al enviar el formulario.
+        widget=forms.TextInput(attrs={
+            "id": "nombre",
+            "placeholder": "Tu nombre",
+            "autocomplete": "given-name",
+            # Filtra los caracteres inválidos al escribir o pegar.
+            "oninput": "this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '')",
+        }),
     )
+
     apellido = forms.CharField(
         label="Apellido",
-        max_length=100,
-        widget=forms.TextInput(
-            attrs={
-                "id": "apellido",
-                "placeholder": "Tu apellido",
-                "required": True,
-            }
-        ),
+        min_length=3,
+        max_length=20,
+        validators=[solo_letras],
+        widget=forms.TextInput(attrs={
+            "id": "apellido",
+            "placeholder": "Tu apellido",
+            "autocomplete": "family-name",
+            "oninput": "this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '')",
+        }),
     )
     documento = forms.CharField(
         label="Documento de identidad",
@@ -63,7 +74,7 @@ class RegistroClienteForm(forms.Form):
     )
     correo = forms.EmailField(
         label="Correo electrónico",
-        max_length=120,
+        max_length=50,
         widget=forms.EmailInput(
             attrs={
                 "id": "correo",
@@ -85,6 +96,9 @@ class RegistroClienteForm(forms.Form):
     )
     password = forms.CharField(
         label="Contraseña",
+        min_length=8,
+        strip=False,
+        error_messages={"min_length":"La contraseña debe tener almenos 8 caracteres"},
         widget=forms.PasswordInput(
             attrs={
                 "id": "password",

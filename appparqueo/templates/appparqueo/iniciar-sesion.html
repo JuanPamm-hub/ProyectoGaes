@@ -114,6 +114,21 @@
 
     </section>
   </main>
+<script>
+  const campoContrasena = document.getElementById("contrasena");
+  const botonOjo = document.querySelector(".input-wrapper__toggle");
 
+  botonOjo.addEventListener("click", function () {
+    // Primer clic: muestra lo escrito. Segundo clic: vuelve a ocultarlo.
+    const mostrar = campoContrasena.type === "password";
+    campoContrasena.type = mostrar ? "text" : "password";
+
+    // Actualiza la descripción del botón para lectores de pantalla.
+    botonOjo.setAttribute(
+      "aria-label",
+      mostrar ? "Ocultar contraseña" : "Mostrar contraseña"
+    );
+  });
+</script>
 </body>
 </html>
