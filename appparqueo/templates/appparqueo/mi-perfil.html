@@ -4,102 +4,281 @@
 {% block title %}Mi perfil | NEXOPARK{% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'appparqueo/css/mi-perfil.css' %}">
+<link rel="stylesheet" href="{% static 'appparqueo/css/mi-perfil.css' %}">
 {% endblock %}
 
 {% block content %}
+
 <section class="perfil-wrapper">
-  <div class="perfil-banner">
-    <div class="perfil-identidad">
-      <div class="perfil-avatar">{{ iniciales }}</div>
-      <div>
-        <h1>{{ cliente.nombre }} {{ cliente.apellido }}</h1>
-        <p>{{ cliente.correo }} · Doc: {{ cliente.documento }}</p>
-      </div>
+
+    <!-- INFORMACIÓN DEL CLIENTE -->
+    <div class="perfil-banner">
+
+        <div class="perfil-identidad">
+
+            <div class="perfil-avatar">
+                {{ iniciales }}
+            </div>
+
+            <div>
+                <h1>{{ cliente.nombre }} {{ cliente.apellido }}</h1>
+                <p>{{ cliente.correo }} · Doc: {{ cliente.documento }}</p>
+            </div>
+
+        </div>
+
+        <!-- CONTADORES -->
+        <div class="perfil-contadores">
+
+            <div class="contador-pill">
+                <strong>{{ total_vehiculos }}</strong>
+                <span>Vehículos</span>
+            </div>
+
+            <div class="contador-pill">
+                <strong>{{ total_reservas }}</strong>
+                <span>Reservas</span>
+            </div>
+
+        </div>
+
     </div>
 
-    <div class="perfil-contadores">
-      <div class="contador-pill">
-        <strong>{{ total_vehiculos }}</strong>
-        <span>Vehículos</span>
-      </div>
-      <div class="contador-pill">
-        <strong>{{ total_reservas }}</strong>
-        <span>Reservas</span>
-      </div>
+    <!-- MENSAJES DE ERROR Y CONFIRMACIÓN -->
+    {% if messages %}
+        <div class="mensajes-perfil">
+            {% for message in messages %}
+                <div class="alerta-perfil {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- FORMULARIO DE ACTUALIZACIÓN -->
+    <div class="perfil-seccion">
+
+        <h2>Datos de tu perfil</h2>
+
+        <p class="sub">
+            Puedes actualizar tu información de contacto
+            o cambiar tu contraseña.
+        </p>
+
+        <form method="POST" class="form-perfil">
+
+            {% csrf_token %}
+
+            <!-- NOMBRE Y APELLIDO -->
+            <div class="grid-2">
+
+                <!-- NOMBRE -->
+                <div class="campo-perfil">
+
+                    <label for="id_nombre">Nombre *</label>
+
+                    <input
+                        type="text"
+                        id="id_nombre"
+                        name="nombre"
+                        value="{{ cliente.nombre }}"
+                        minlength="3"
+                        maxlength="20"
+                        pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{3,20}"
+                        oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '')"
+                        title="Solo letras, mínimo 3 y máximo 20 caracteres."
+                        autocomplete="given-name"
+                        required
+                    >
+
+                    <small class="requisitos-campo">
+                        Solo letras, entre 3 y 20 caracteres.
+                    </small>
+
+                </div>
+
+                <!-- APELLIDO -->
+                <div class="campo-perfil">
+
+                    <label for="id_apellido">Apellido *</label>
+
+                    <input
+                        type="text"
+                        id="id_apellido"
+                        name="apellido"
+                        value="{{ cliente.apellido }}"
+                        minlength="3"
+                        maxlength="20"
+                        pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{3,20}"
+                        oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '')"
+                        title="Solo letras, mínimo 3 y máximo 20 caracteres."
+                        autocomplete="family-name"
+                        required
+                    >
+
+                    <small class="requisitos-campo">
+                        Solo letras, entre 3 y 20 caracteres.
+                    </small>
+
+                </div>
+
+            </div>
+
+            <!-- DOCUMENTO Y TELÉFONO -->
+            <div class="grid-2">
+
+                <!-- DOCUMENTO -->
+                <div class="campo-perfil">
+
+                    <label for="id_documento">Documento</label>
+
+                    <input
+                        type="text"
+                        id="id_documento"
+                        value="{{ cliente.documento }}"
+                        disabled
+                    >
+
+                    <small class="requisitos-campo">
+                        El documento no se puede modificar.
+                    </small>
+
+                </div>
+
+                <!-- TELÉFONO -->
+                <div class="campo-perfil">
+
+                    <label for="id_telefono">Teléfono</label>
+
+                    <input
+                        type="text"
+                        id="id_telefono"
+                        name="telefono"
+                        value="{{ cliente.telefono|default_if_none:'' }}"
+                        maxlength="20"
+                        inputmode="numeric"
+                        pattern="[0-9]{1,20}"
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        title="Solo se permiten números."
+                        autocomplete="tel"
+                    >
+
+                    <small class="requisitos-campo">
+                        Solo números, máximo 20 dígitos.
+                    </small>
+
+                </div>
+
+            </div>
+
+            <!-- CORREO Y CONTRASEÑA -->
+            <div class="grid-2">
+
+                <!-- CORREO ELECTRÓNICO -->
+                <div class="campo-perfil">
+
+                    <label for="id_correo">
+                        Correo electrónico *
+                    </label>
+
+                    <input
+                        type="email"
+                        id="id_correo"
+                        name="correo"
+                        value="{{ cliente.correo }}"
+                        maxlength="50"
+                        autocomplete="email"
+                        required
+                    >
+
+                    <small class="requisitos-campo">
+                        Ingresa un correo electrónico válido.
+                    </small>
+
+                </div>
+
+                <!-- NUEVA CONTRASEÑA -->
+                <div class="campo-perfil">
+
+                    <label for="id_nueva_contrasena">
+                        Nueva contraseña (opcional)
+                    </label>
+
+                    <input
+                        type="password"
+                        id="id_nueva_contrasena"
+                        name="nueva_contrasena"
+                        minlength="8"
+                        maxlength="20"
+                        autocomplete="new-password"
+                        placeholder="Déjalo vacío para mantenerla"
+                    >
+
+                    <small class="requisitos-campo">
+                        La contraseña debe tener mínimo 8
+                        y máximo 20 caracteres.
+                    </small>
+
+                </div>
+
+            </div>
+
+            <!-- BOTÓN GUARDAR -->
+            <button type="submit" class="btn-guardar-perfil">
+                Guardar cambios
+            </button>
+
+        </form>
+
     </div>
-  </div>
 
-  {% if messages %}
-    <div class="mensajes-perfil">
-      {% for message in messages %}
-        <div class="alerta-perfil {{ message.tags }}">{{ message }}</div>
-      {% endfor %}
+    <!-- ZONA DE ELIMINACIÓN DE CUENTA -->
+    <div class="perfil-seccion zona-peligro">
+
+        <h2>Eliminar cuenta</h2>
+
+        <p class="sub">
+            Esta acción elimina permanentemente tu cuenta
+            de cliente si no tienes vehículos ni reservas asociadas.
+            Para confirmar, escribe <strong>ELIMINAR</strong>.
+        </p>
+
+        <form
+            action="{% url 'eliminar_cuenta_cliente' %}"
+            method="POST"
+            class="form-eliminar-cuenta"
+        >
+
+            {% csrf_token %}
+
+            <div class="campo-perfil">
+
+                <label for="id_confirmar_eliminacion">
+                    Confirmación
+                </label>
+
+                <input
+                    type="text"
+                    id="id_confirmar_eliminacion"
+                    name="confirmar_eliminacion"
+                    placeholder="Escribe ELIMINAR"
+                    maxlength="8"
+                    pattern="ELIMINAR"
+                    title="Escribe ELIMINAR en mayúsculas."
+                    autocomplete="off"
+                    required
+                >
+
+            </div>
+
+            <button type="submit" class="btn-eliminar-cuenta">
+                Eliminar mi cuenta
+            </button>
+
+        </form>
+
     </div>
-  {% endif %}
 
-  <div class="perfil-seccion">
-    <h2>Datos de tu perfil</h2>
-    <p class="sub">Puedes actualizar tu información de contacto o cambiar tu contraseña.</p>
-
-    <form method="POST" class="form-perfil">
-      {% csrf_token %}
-
-      <div class="grid-2">
-        <div class="campo-perfil">
-          <label for="id_nombre">Nombre *</label>
-          <input type="text" id="id_nombre" name="nombre" value="{{ cliente.nombre }}" required>
-        </div>
-
-        <div class="campo-perfil">
-          <label for="id_apellido">Apellido *</label>
-          <input type="text" id="id_apellido" name="apellido" value="{{ cliente.apellido }}" required>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="campo-perfil">
-          <label for="id_documento">Documento</label>
-          <input type="text" id="id_documento" value="{{ cliente.documento }}" disabled>
-        </div>
-
-        <div class="campo-perfil">
-          <label for="id_telefono">Teléfono</label>
-          <input type="text" id="id_telefono" name="telefono" value="{{ cliente.telefono }}">
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="campo-perfil">
-          <label for="id_correo">Correo electrónico *</label>
-          <input type="email" id="id_correo" name="correo" value="{{ cliente.correo }}" required>
-        </div>
-
-        <div class="campo-perfil">
-          <label for="id_nueva_contrasena">Nueva contraseña (opcional)</label>
-          <input type="password" id="id_nueva_contrasena" name="nueva_contrasena" placeholder="Déjalo vacío para mantenerla">
-        </div>
-      </div>
-
-      <button type="submit" class="btn-guardar-perfil">Guardar cambios</button>
-    </form>
-  </div>
-
-  <div class="perfil-seccion zona-peligro">
-    <h2>Eliminar cuenta</h2>
-    <p class="sub">
-      Esta acción elimina permanentemente tu cuenta de cliente si no tienes vehículos ni reservas asociadas.
-      Para confirmar, escribe <strong>ELIMINAR</strong>.
-    </p>
-
-    <form action="{% url 'eliminar_cuenta_cliente' %}" method="POST" class="form-eliminar-cuenta">
-      {% csrf_token %}
-      <div class="campo-perfil">
-        <label for="id_confirmar_eliminacion">Confirmación</label>
-        <input type="text" id="id_confirmar_eliminacion" name="confirmar_eliminacion" placeholder="Escribe ELIMINAR">
-      </div>
-      <button type="submit" class="btn-eliminar-cuenta">Eliminar mi cuenta</button>
-    </form>
-  </div>
 </section>
+
 {% endblock %}

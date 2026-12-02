@@ -175,13 +175,14 @@
         <div class="campo-item">
           <label for="id_color">Color</label>
           <input
-            type="text"
-            id="id_color"
+           type="text"
+            id="color"
             name="color"
             maxlength="30"
-            value="{{ vehiculo_editar.color|default:'' }}"
-            placeholder="Ej: Negro"
-          >
+            pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+"
+            oninput="this.value = this.value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]/g, '')"
+            title="El color solo debe contener letras y espacios"
+            placeholder="Ej: Negro">
         </div>
 
         <div class="botones-form-fila">

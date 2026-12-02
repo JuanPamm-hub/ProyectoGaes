@@ -1,12 +1,14 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Registrarse | NEXOPARK</title>
   <link rel="stylesheet" href="{% static 'appparqueo/css/registrarse.css' %}">
 </head>
+
 <body>
 
   <main class="auth-layout">
@@ -53,11 +55,11 @@
         <p class="form-subtitle">Regístrate en NEXOPARK para gestionar tus reservas.</p>
 
         {% if form.non_field_errors %}
-          <div class="form-errors">
-            {% for error in form.non_field_errors %}
-              <p>{{ error }}</p>
-            {% endfor %}
-          </div>
+        <div class="form-errors">
+          {% for error in form.non_field_errors %}
+          <p>{{ error }}</p>
+          {% endfor %}
+        </div>
         {% endif %}
 
         <form action="{% url 'registrarse' %}" method="POST" class="register-form">
@@ -68,7 +70,7 @@
               <label for="nombre">{{ form.nombre.label }}</label>
               {{ form.nombre }}
               {% if form.nombre.errors %}
-                <span class="field-error">{{ form.nombre.errors.0 }}</span>
+              <span class="field-error">{{ form.nombre.errors.0 }}</span>
               {% endif %}
             </div>
 
@@ -76,7 +78,7 @@
               <label for="apellido">{{ form.apellido.label }}</label>
               {{ form.apellido }}
               {% if form.apellido.errors %}
-                <span class="field-error">{{ form.apellido.errors.0 }}</span>
+              <span class="field-error">{{ form.apellido.errors.0 }}</span>
               {% endif %}
             </div>
           </div>
@@ -85,7 +87,7 @@
             <label for="documento">{{ form.documento.label }}</label>
             {{ form.documento }}
             {% if form.documento.errors %}
-              <span class="field-error">{{ form.documento.errors.0 }}</span>
+            <span class="field-error">{{ form.documento.errors.0 }}</span>
             {% endif %}
           </div>
 
@@ -93,7 +95,7 @@
             <label for="correo">{{ form.correo.label }}</label>
             {{ form.correo }}
             {% if form.correo.errors %}
-              <span class="field-error">{{ form.correo.errors.0 }}</span>
+            <span class="field-error">{{ form.correo.errors.0 }}</span>
             {% endif %}
           </div>
 
@@ -101,15 +103,20 @@
             <label for="telefono">{{ form.telefono.label }}</label>
             {{ form.telefono }}
             {% if form.telefono.errors %}
-              <span class="field-error">{{ form.telefono.errors.0 }}</span>
+            <span class="field-error">{{ form.telefono.errors.0 }}</span>
             {% endif %}
           </div>
 
           <div class="form-group">
             <label for="password">{{ form.password.label }}</label>
             {{ form.password }}
+
+            <small class="requisitos-contrasena">
+              La contraseña debe tener mínimo 8 y máximo 20 caracteres.
+            </small>
+
             {% if form.password.errors %}
-              <span class="field-error">{{ form.password.errors.0 }}</span>
+            <span class="field-error">{{ form.password.errors.0 }}</span>
             {% endif %}
           </div>
 
@@ -117,7 +124,7 @@
             <label for="password_confirm">{{ form.password_confirm.label }}</label>
             {{ form.password_confirm }}
             {% if form.password_confirm.errors %}
-              <span class="field-error">{{ form.password_confirm.errors.0 }}</span>
+            <span class="field-error">{{ form.password_confirm.errors.0 }}</span>
             {% endif %}
           </div>
 
@@ -150,4 +157,5 @@
   </footer>
 
 </body>
+
 </html>

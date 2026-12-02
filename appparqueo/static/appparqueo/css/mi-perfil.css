@@ -236,3 +236,16 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Mensajes informativos de los campos */
+
+.requisitos-campo {
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+    color: #94a3b8;
+    margin-top: 5px;
+    line-height: 1.5;
+}
+

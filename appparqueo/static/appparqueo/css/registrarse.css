@@ -355,3 +355,11 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.requisitos-contrasena {
+    display: block;
+    font-size: 12px;
+    color: #9ca3af;
+    margin-top: 5px;
+    line-height: 1.5;
+}

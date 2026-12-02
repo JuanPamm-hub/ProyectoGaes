@@ -8,6 +8,7 @@ from decimal import InvalidOperation
 from django.views.decorators.csrf import csrf_exempt
 from .rapyd import firmar
 
+import re 
 
 import uuid
 import requests
@@ -25,7 +26,12 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import LoginClienteForm, RegistroClienteForm
+from .forms import (
+    LoginClienteForm,
+    RegistroClienteForm,
+    PerfilClienteForm,
+)
+
 from .models import (
     Administrador,
     Cliente,
@@ -445,6 +451,7 @@ def _contexto_mis_vehiculos(cliente, vehiculo_editar=None):
     }
 
 
+
 def mis_vehiculos(request):
     cliente_id = request.session.get("cliente_id")
     if not cliente_id:
@@ -462,9 +469,29 @@ def mis_vehiculos(request):
         tipos_validos = {choice[0] for choice in Vehiculo.Tipo.choices}
 
         if not placa or tipo not in tipos_validos:
-            messages.error(request, "Debes ingresar una placa válida y seleccionar un tipo de vehículo.")
+            messages.error(
+                request,
+                "Debes ingresar una placa válida y seleccionar un tipo de vehículo."
+            )
+
+        elif modelo and (not modelo.isdigit() or len(modelo) != 4):
+            messages.error(
+                request,
+                "El modelo debe contener exactamente 4 dígitos."
+            )
+
+        elif color and (not re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+", color)or len(color) > 30):
+             messages.error(
+             request,
+             "El color solo debe contener letras y espacios, máximo 30 caracteres."
+                )
+
         elif Vehiculo.objects.filter(placa__iexact=placa).exists():
-            messages.error(request, f"La placa {placa} ya se encuentra registrada en el sistema.")
+            messages.error(
+                request,
+                f"La placa {placa} ya se encuentra registrada en el sistema."
+            )
+
         else:
             Vehiculo.objects.create(
                 placa=placa,
@@ -474,7 +501,11 @@ def mis_vehiculos(request):
                 color=color,
                 cliente=cliente,
             )
-            messages.success(request, f"Vehículo {placa} registrado correctamente.")
+
+            messages.success(
+                request,
+                f"Vehículo {placa} registrado correctamente."
+            )
             return redirect("mis_vehiculos")
 
     return render(
@@ -731,37 +762,57 @@ def descargar_factura_reserva(request, reserva_id):
     response["Content-Disposition"] = f'attachment; filename="{numero_doc}.html"'
     return response
 
-
 def mi_perfil(request):
     cliente_id = request.session.get("cliente_id")
+
     if not cliente_id:
         return redirect("iniciar_sesion")
 
-    cliente = get_object_or_404(Cliente, id=cliente_id)
+    cliente = get_object_or_404(
+        Cliente,
+        id=cliente_id,
+        activo=True
+    )
 
     if request.method == "POST":
-        nombre = request.POST.get("nombre", "").strip()
-        apellido = request.POST.get("apellido", "").strip()
-        telefono = request.POST.get("telefono", "").strip()
-        correo = request.POST.get("correo", "").strip().lower()
-        nueva_contrasena = request.POST.get("nueva_contrasena", "")
 
-        if not nombre or not apellido or not correo:
-            messages.error(request, "Nombre, apellido y correo son obligatorios.")
-        elif Cliente.objects.filter(correo__iexact=correo).exclude(id=cliente.id).exists():
-            messages.error(request, f"El correo {correo} ya está registrado en otra cuenta.")
-        else:
-            cliente.nombre = nombre
-            cliente.apellido = apellido
-            cliente.telefono = telefono
-            cliente.correo = correo
-            if nueva_contrasena.strip():
-                cliente.set_contrasena(nueva_contrasena.strip())
+        form = PerfilClienteForm(
+            request.POST,
+            cliente=cliente
+        )
+
+        if form.is_valid():
+
+            cliente.nombre = form.cleaned_data["nombre"]
+            cliente.apellido = form.cleaned_data["apellido"]
+            cliente.telefono = form.cleaned_data["telefono"]
+            cliente.correo = form.cleaned_data["correo"]
+
+            nueva_contrasena = form.cleaned_data["nueva_contrasena"]
+
+            if nueva_contrasena:
+                cliente.set_contrasena(nueva_contrasena)
+
             cliente.save()
 
-            request.session["cliente_nombre"] = f"{cliente.nombre} {cliente.apellido}"
-            messages.success(request, "Tu perfil se actualizó correctamente.")
+            request.session["cliente_nombre"] = (
+                f"{cliente.nombre} {cliente.apellido}"
+            )
+
+            messages.success(
+                request,
+                "Tu perfil se actualizó correctamente."
+            )
+
             return redirect("mi_perfil")
+
+        else:
+            for campo, errores in form.errors.items():
+                for error in errores:
+                    messages.error(
+                        request,
+                        f"{form.fields[campo].label}: {error}"
+                    )
 
     iniciales = (
         f"{cliente.nombre[:1]}{cliente.apellido[:1]}".upper()
@@ -779,6 +830,7 @@ def mi_perfil(request):
             "total_reservas": cliente.reservas.count(),
         },
     )
+
 
 
 def eliminar_cuenta_cliente(request):

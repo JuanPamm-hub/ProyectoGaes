@@ -107,8 +107,10 @@ class RegistroClienteForm(forms.Form):
     password = forms.CharField(
         label="Contraseña",
         min_length=8,
+        max_length=20,
         strip=False,
-        error_messages={"min_length":"La contraseña debe tener almenos 8 caracteres"},
+        error_messages={"min_length":"La contraseña debe tener almenos 8 caracteres",
+                         "max_length": "La contraseña no puede superar los 20 caracteres."},
         widget=forms.PasswordInput(
             attrs={
                 "id": "password",
@@ -149,3 +151,61 @@ class RegistroClienteForm(forms.Form):
             self.add_error("password_confirm", "Las contraseñas no coinciden.")
 
         return cleaned_data
+
+class PerfilClienteForm(forms.Form):
+
+    nombre = forms.CharField(
+        label="Nombre",
+        min_length=3,
+        max_length=20,
+        validators=[solo_letras],
+    )
+
+    apellido = forms.CharField(
+        label="Apellido",
+        min_length=3,
+        max_length=20,
+        validators=[solo_letras],
+    )
+
+    telefono = forms.CharField(
+        label="Teléfono",
+        max_length=20,
+        validators=[solo_digitos],
+        required=False,
+    )
+
+    correo = forms.EmailField(
+        label="Correo electrónico",
+        max_length=50,
+    )
+
+    nueva_contrasena = forms.CharField(
+        label="Nueva contraseña",
+        min_length=8,
+        max_length=20,
+        required=False,
+        strip=False,
+        widget=forms.PasswordInput(),
+        error_messages={
+            "min_length": "La contraseña debe tener mínimo 8 caracteres.",
+            "max_length": "La contraseña no puede superar los 20 caracteres.",
+        },
+    )
+
+    def __init__(self, *args, cliente=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cliente = cliente
+
+    def clean_correo(self):
+        correo = self.cleaned_data["correo"].strip().lower()
+
+        if Cliente.objects.filter(
+            correo__iexact=correo
+        ).exclude(id=self.cliente.id).exists():
+
+            raise forms.ValidationError(
+                "Este correo ya está registrado en otra cuenta."
+            )
+
+        return correo

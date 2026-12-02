@@ -136,8 +136,9 @@
         </div>
         <div class="detalle-fila">
           <span>Vehículo</span>
-          <strong>{{ reserva_seleccionada.obj.vehiculo.placa }} ({{ reserva_seleccionada.obj.vehiculo.get_tipo_display
-            }})</strong>
+          <strong>{{ reserva_seleccionada.obj.vehiculo.placa }} 
+            ({{ reserva_seleccionada.obj.vehiculo.get_tipo_display}})
+          </strong>
         </div>
         <div class="detalle-fila">
           <span>Fecha creación</span>
@@ -149,8 +150,10 @@
         </div>
         <div class="detalle-fila">
           <span>Fin estimado</span>
-          <strong>{% if reserva_seleccionada.obj.fecha_fin %}{{ reserva_seleccionada.obj.fecha_fin|date:"d/m/Y H:i" }}{%
-            else %}—{% endif %}</strong>
+          <strong>{% if reserva_seleccionada.obj.fecha_fin %}{{ reserva_seleccionada.obj.fecha_fin|date:"d/m/Y H:i" }}
+            {%else %}
+            —
+            {% endif %}</strong>
         </div>
         <div class="detalle-fila">
           <span>Estado</span>
