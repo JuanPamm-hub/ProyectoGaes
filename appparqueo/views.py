@@ -789,7 +789,7 @@ def eliminar_cuenta_cliente(request):
     cliente = get_object_or_404(Cliente, id=cliente_id)
 
     if request.method == "POST":
-        confirmacion = request.POST.get("confirmar_eliminacion", "").strip().upper()
+        confirmacion = request.POST.get("confirmar_eliminacion", "").strip()
         if confirmacion != "ELIMINAR":
             messages.error(
                 request,

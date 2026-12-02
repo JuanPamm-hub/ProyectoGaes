@@ -9,6 +9,12 @@ solo_letras = RegexValidator(
     message="Usa solo letras, sin números, espacios ni símbolos.",
 )
 
+
+solo_digitos = RegexValidator(
+    regex=r"\A[0-9]+\Z",
+    message="Usa solo digitos del 0  al 9.",
+)
+
 class LoginClienteForm(forms.Form):
     correo = forms.CharField(
         max_length=50,
@@ -64,11 +70,14 @@ class RegistroClienteForm(forms.Form):
     documento = forms.CharField(
         label="Documento de identidad",
         max_length=20,
+        validators=[solo_digitos],
         widget=forms.TextInput(
             attrs={
+                "inputmode": "numeric",
                 "id": "documento",
                 "placeholder": "Número de documento",
                 "required": True,
+                
             }
         ),
     )
@@ -86,6 +95,7 @@ class RegistroClienteForm(forms.Form):
     telefono = forms.CharField(
         label="Teléfono / Celular",
         max_length=20,
+        validators=[solo_digitos],
         required=False,
         widget=forms.TextInput(
             attrs={
